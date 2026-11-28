@@ -1,0 +1,41 @@
+name: Fork CI
+
+# Fork-only validation on GitHub-hosted runners. The main `Quality Gate`
+# workflow targets Blacksmith runners, which a personal fork cannot serve;
+# this workflow runs the checks that cover the config/quickstart change on
+# `ubuntu-latest` so the fork PR still has executable evidence.
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy (changed crates)
+        run: cargo clippy -p zeroclaw-config -p zeroclaw-runtime --all-targets -- -D warnings
+      - name: Config tests
+        run: cargo test -p zeroclaw-config --lib
+      - name: Quickstart tests
+        run: cargo test -p zeroclaw-runtime --lib quickstart::
+      - name: Docs gates
+        run: |
+          scripts/ci/docs_quality_gate.sh
+          scripts/ci/docs_links_gate.sh
