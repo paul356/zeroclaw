@@ -34,7 +34,7 @@ jobs:
       - name: Config tests
         run: cargo test -p zeroclaw-config --lib
       - name: Quickstart tests
-        run: cargo test -p zeroclaw-runtime --lib quickstart::
+        run: 'cargo test -p zeroclaw-runtime --lib quickstart::'
       - name: Docs gates
         run: |
           scripts/ci/docs_quality_gate.sh
